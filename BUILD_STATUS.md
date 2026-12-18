@@ -4,7 +4,7 @@
 - [x] 03 ARG detectors (orphaned disks/IPs/NICs, stopped-not-deallocated VMs)
 - [x] 04 Idle VM detector (Azure Monitor metrics)
 - [x] 05 Cost estimation + alerting + reporting
-- [ ] 06 Bicep infrastructure (+ parameters, RBAC)
+- [x] 06 Bicep infrastructure (+ parameters, RBAC)
 - [ ] 07 Azure DevOps pipelines
 - [ ] 08 Tests
 - [ ] 09 Docs, ADRs, runbook
