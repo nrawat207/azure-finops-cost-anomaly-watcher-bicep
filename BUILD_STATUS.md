@@ -7,6 +7,6 @@
 - [x] 06 Bicep infrastructure (+ parameters, RBAC)
 - [x] 07 Azure DevOps pipelines
 - [x] 08 Tests
-- [ ] 09 Docs, ADRs, runbook
+- [x] 09 Docs, ADRs, runbook
 - [ ] 10 Client-ready README
 - [ ] 11 Final validation & hardening
