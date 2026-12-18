@@ -5,6 +5,8 @@ using Azure.Monitor.Query;
 using FinOpsWatcher.Function.Abstractions;
 using FinOpsWatcher.Function.Detectors;
 using FinOpsWatcher.Function.Options;
+using FinOpsWatcher.Function.Pricing;
+using FinOpsWatcher.Function.Publishing;
 using FinOpsWatcher.Function.Services;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
@@ -45,5 +47,18 @@ builder.Services.AddSingleton<IWasteDetector, OrphanedNicDetector>();
 builder.Services.AddSingleton<IWasteDetector, StoppedNotDeallocatedVmDetector>();
 builder.Services.AddSingleton<IWasteDetector, IdleVmDetector>();
 builder.Services.AddSingleton<IScanOrchestrator, ScanOrchestrator>();
+
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<ICostEstimator, RetailPriceCostEstimator>(client =>
+{
+    client.BaseAddress = new Uri(RetailPriceCostEstimator.BaseAddress);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddSingleton<IFindingPublisher, AppInsightsFindingPublisher>();
+builder.Services.AddHttpClient<IFindingPublisher, TeamsWebhookPublisher>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddSingleton<IReportWriter, BlobReportWriter>();
 
 builder.Build().Run();

@@ -3,7 +3,7 @@
 - [x] 02 Function core (models, options, DI, orchestrator)
 - [x] 03 ARG detectors (orphaned disks/IPs/NICs, stopped-not-deallocated VMs)
 - [x] 04 Idle VM detector (Azure Monitor metrics)
-- [ ] 05 Cost estimation + alerting + reporting
+- [x] 05 Cost estimation + alerting + reporting
 - [ ] 06 Bicep infrastructure (+ parameters, RBAC)
 - [ ] 07 Azure DevOps pipelines
 - [ ] 08 Tests

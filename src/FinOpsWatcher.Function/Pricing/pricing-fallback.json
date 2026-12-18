@@ -1,0 +1,29 @@
+{
+  "currency": "USD",
+  "note": "Approximate pay-as-you-go list prices used only when the Retail Prices API is unavailable or has no match. Not live. Review before relying on them.",
+  "lastReviewed": null,
+  "vmHourlyUsd": {
+    "Standard_B1s": 0.0104,
+    "Standard_B1ms": 0.0207,
+    "Standard_B2s": 0.0416,
+    "Standard_B2ms": 0.0832,
+    "Standard_B4ms": 0.166,
+    "Standard_D2s_v3": 0.096,
+    "Standard_D4s_v3": 0.192,
+    "Standard_D2s_v5": 0.096,
+    "Standard_D4s_v5": 0.192,
+    "Standard_D8s_v5": 0.384,
+    "Standard_D2as_v5": 0.086,
+    "Standard_D4as_v5": 0.172,
+    "Standard_E2s_v5": 0.126,
+    "Standard_E4s_v5": 0.252,
+    "Standard_F2s_v2": 0.085,
+    "Standard_F4s_v2": 0.169
+  },
+  "diskMonthlyUsdPerGb": {
+    "Premium_LRS": 0.15,
+    "StandardSSD_LRS": 0.075,
+    "Standard_LRS": 0.045
+  },
+  "publicIpStaticMonthlyUsd": 3.65
+}

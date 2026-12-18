@@ -19,6 +19,7 @@ public enum FindingConfidence
 /// <summary>A single cost-leaking resource found by a detector.</summary>
 /// <param name="EstimatedMonthlyCostUsd">Zero until the cost estimator has priced the finding.</param>
 /// <param name="SizeGb">Disk size in GB, when known. Used by the cost estimator.</param>
+/// <param name="CostSource">How <see cref="EstimatedMonthlyCostUsd"/> was produced; one of <see cref="CostSources"/>.</param>
 public sealed record WasteFinding(
     string Id,
     string Name,
@@ -34,4 +35,17 @@ public sealed record WasteFinding(
     string Reason,
     IReadOnlyDictionary<string, string> Tags,
     string Recommendation,
-    int? SizeGb = null);
+    int? SizeGb = null,
+    string? CostSource = null);
+
+public static class CostSources
+{
+    /// <summary>Price taken from the Azure Retail Prices API.</summary>
+    public const string RetailApi = "RetailApi";
+
+    /// <summary>Price taken from the bundled approximate table.</summary>
+    public const string Fallback = "Fallback";
+
+    /// <summary>No price applies (for example NICs), or none could be found.</summary>
+    public const string None = "None";
+}
