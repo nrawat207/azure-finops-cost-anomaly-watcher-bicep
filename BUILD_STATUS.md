@@ -9,4 +9,4 @@
 - [x] 08 Tests
 - [x] 09 Docs, ADRs, runbook
 - [x] 10 Client-ready README
-- [ ] 11 Final validation & hardening
+- [x] 11 Final validation & hardening
