@@ -1,6 +1,6 @@
 # Build Status
 - [x] 01 Scaffold repo
-- [ ] 02 Function core (models, options, DI, orchestrator)
+- [x] 02 Function core (models, options, DI, orchestrator)
 - [ ] 03 ARG detectors (orphaned disks/IPs/NICs, stopped-not-deallocated VMs)
 - [ ] 04 Idle VM detector (Azure Monitor metrics)
 - [ ] 05 Cost estimation + alerting + reporting

@@ -1,6 +1,39 @@
+using Azure.Core;
+using Azure.Identity;
+using Azure.ResourceManager;
+using FinOpsWatcher.Function.Abstractions;
+using FinOpsWatcher.Function.Options;
+using FinOpsWatcher.Function.Services;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 var builder = FunctionsApplication.CreateBuilder(args);
+
+builder.Services.AddApplicationInsightsTelemetryWorkerService();
+builder.Services.ConfigureFunctionsApplicationInsights();
+
+// Managed identity in Azure; developer sign-in (az login / VS) locally. No secrets are stored.
+builder.Services.AddSingleton<TokenCredential>(_ => new DefaultAzureCredential());
+builder.Services.AddSingleton(sp => new ArmClient(sp.GetRequiredService<TokenCredential>()));
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddOptions<ScanOptions>()
+    .Bind(builder.Configuration.GetSection(ScanOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddOptions<AlertOptions>()
+    .Bind(builder.Configuration.GetSection(AlertOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddOptions<StorageOptions>()
+    .Bind(builder.Configuration.GetSection(StorageOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<ScanOptions>, ScanOptionsValidator>();
+builder.Services.AddSingleton<IValidateOptions<AlertOptions>, AlertOptionsValidator>();
+builder.Services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsValidator>();
+
+builder.Services.AddSingleton<ISubscriptionResolver, ArmSubscriptionResolver>();
+builder.Services.AddSingleton<IScanOrchestrator, ScanOrchestrator>();
 
 builder.Build().Run();
