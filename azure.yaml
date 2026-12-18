@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: finops-cost-anomaly-watcher
+metadata:
+  template: finops-cost-anomaly-watcher-bicep
+
+services:
+  watcher:
+    project: ./src/FinOpsWatcher.Function
+    language: dotnet
+    host: function
+
+infra:
+  provider: bicep
+  path: ./infra
+  module: main

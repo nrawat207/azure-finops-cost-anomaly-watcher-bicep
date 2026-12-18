@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinOpsWatcher.Function/FinOpsWatcher.Function.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinOpsWatcher.Tests/FinOpsWatcher.Tests.csproj" />
+  </Folder>
+</Solution>

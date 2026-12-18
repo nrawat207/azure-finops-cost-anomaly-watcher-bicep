@@ -1,0 +1,34 @@
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+coverage/
+*.trx
+coverage.cobertura.xml
+
+# Azure Functions local settings and secrets
+local.settings.json
+.azure/
+*.publishsettings
+
+# Bicep / ARM compiled output
+*.json.bak
+infra/**/*.arm.json
+infra/**/*.arm.json.map
+
+# Secrets and env files
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
