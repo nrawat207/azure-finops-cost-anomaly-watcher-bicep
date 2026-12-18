@@ -1,0 +1,58 @@
+# Restores, builds and tests the solution, then publishes the Function app as a zip package.
+parameters:
+  - name: buildConfiguration
+    type: string
+    default: Release
+
+steps:
+- task: UseDotNet@2
+  displayName: Install .NET SDK (from global.json)
+  inputs:
+    packageType: sdk
+    useGlobalJson: true
+
+- task: DotNetCoreCLI@2
+  displayName: Restore
+  inputs:
+    command: restore
+    projects: FinOpsWatcher.slnx
+
+- task: DotNetCoreCLI@2
+  displayName: Build (warnings as errors)
+  inputs:
+    command: build
+    projects: FinOpsWatcher.slnx
+    arguments: --configuration ${{ parameters.buildConfiguration }} --no-restore -warnaserror
+
+- task: DotNetCoreCLI@2
+  displayName: Test
+  inputs:
+    command: test
+    projects: FinOpsWatcher.slnx
+    arguments: --configuration ${{ parameters.buildConfiguration }} --no-build --report-trx --results-directory $(Agent.TempDirectory)/TestResults
+
+- task: PublishTestResults@2
+  displayName: Publish test results
+  condition: always()
+  inputs:
+    testResultsFormat: VSTest
+    testResultsFiles: $(Agent.TempDirectory)/TestResults/**/*.trx
+    failTaskOnFailedTests: true
+
+- task: DotNetCoreCLI@2
+  displayName: Publish Function app
+  inputs:
+    command: publish
+    publishWebProjects: false
+    projects: src/FinOpsWatcher.Function/FinOpsWatcher.Function.csproj
+    arguments: --configuration ${{ parameters.buildConfiguration }} --no-build --output $(Build.ArtifactStagingDirectory)/function-publish
+    zipAfterPublish: false
+
+- task: ArchiveFiles@2
+  displayName: Zip Function package
+  inputs:
+    rootFolderOrFile: $(Build.ArtifactStagingDirectory)/function-publish
+    includeRootFolder: false
+    archiveType: zip
+    archiveFile: $(Build.ArtifactStagingDirectory)/function/app.zip
+    replaceExistingArchive: true

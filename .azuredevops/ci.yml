@@ -1,0 +1,36 @@
+# Validation pipeline for pull requests and main: builds and tests the Function,
+# lints and compiles Bicep, and scans for secrets. Deployment lives in cd.yml.
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  - name: buildConfiguration
+    value: Release
+
+stages:
+- stage: Build
+  displayName: Build and validate
+  jobs:
+  - job: Validate
+    displayName: Build, test, lint and package
+    steps:
+    - template: templates/build-dotnet.yml
+      parameters:
+        buildConfiguration: $(buildConfiguration)
+
+    - template: templates/bicep-validate.yml
+
+    - bash: |
+        docker run --rm -v "$(Build.SourcesDirectory):/repo" \
+          zricethezav/gitleaks:v8.21.2 detect --source /repo --no-git --redact --verbose
+      displayName: Scan for secrets (gitleaks)

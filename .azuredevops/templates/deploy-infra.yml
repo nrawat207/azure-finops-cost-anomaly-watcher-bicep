@@ -1,0 +1,63 @@
+# Runs what-if (mode: whatif) or creates the infrastructure (mode: create) for one environment.
+# In create mode the Function App name and host name are published as task variables for later steps in the same job.
+parameters:
+  - name: mode
+    type: string
+    values:
+      - whatif
+      - create
+  - name: environmentName
+    type: string
+    values:
+      - dev
+      - uat
+      - prod
+  - name: serviceConnection
+    type: string
+
+steps:
+- task: AzureCLI@2
+  displayName: Deploy infrastructure (${{ parameters.mode }})
+  inputs:
+    azureSubscription: ${{ parameters.serviceConnection }}
+    scriptType: bash
+    scriptLocation: inlineScript
+    addSpnToEnvironment: true
+    inlineScript: |
+      set -euo pipefail
+      az group create --name "$RESOURCE_GROUP" --location "$LOCATION" --output none
+
+      template=infra/main.bicep
+      parameters=infra/parameters/${{ parameters.environmentName }}.bicepparam
+
+      if [[ "${{ parameters.mode }}" == "whatif" ]]; then
+        az deployment group what-if \
+          --resource-group "$RESOURCE_GROUP" \
+          --template-file "$template" \
+          --parameters "$parameters" \
+          --no-pretty-print
+        exit 0
+      fi
+
+      az deployment group create \
+        --name "finops-${{ parameters.environmentName }}-$BUILD_BUILDID" \
+        --resource-group "$RESOURCE_GROUP" \
+        --template-file "$template" \
+        --parameters "$parameters" \
+        --output none
+
+      function_app=$(az deployment group show \
+        --name "finops-${{ parameters.environmentName }}-$BUILD_BUILDID" \
+        --resource-group "$RESOURCE_GROUP" \
+        --query properties.outputs.functionAppName.value -o tsv)
+      host_name=$(az deployment group show \
+        --name "finops-${{ parameters.environmentName }}-$BUILD_BUILDID" \
+        --resource-group "$RESOURCE_GROUP" \
+        --query properties.outputs.functionAppHostName.value -o tsv)
+
+      echo "##vso[task.setvariable variable=functionAppName]$function_app"
+      echo "##vso[task.setvariable variable=functionAppHostName]$host_name"
+  env:
+    RESOURCE_GROUP: $(resourceGroupName)
+    LOCATION: $(location)
+    BUILD_BUILDID: $(Build.BuildId)

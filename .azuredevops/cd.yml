@@ -1,0 +1,145 @@
+# Deployment pipeline: Build, then Deploy_Dev, Deploy_UAT and Deploy_Prod.
+# Each environment runs a what-if job, then a deployment job bound to an Azure DevOps Environment.
+# Approvals and checks are configured on the UAT and Prod environments (see docs/azure-devops-setup.md).
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - src/**
+      - infra/**
+      - .azuredevops/**
+
+pr: none
+
+parameters:
+  - name: azureServiceConnection
+    displayName: Azure Resource Manager service connection (workload identity federation)
+    type: string
+    default: sc-finops-watcher
+
+pool:
+  vmImage: ubuntu-24.04
+
+stages:
+- stage: Build
+  displayName: Build and validate
+  jobs:
+  - job: Build
+    steps:
+    - template: templates/build-dotnet.yml
+    - template: templates/bicep-validate.yml
+    - task: PublishPipelineArtifact@1
+      displayName: Publish function package
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)/function
+        artifact: function
+
+- stage: Deploy_Dev
+  displayName: Deploy to dev
+  dependsOn: Build
+  condition: succeeded()
+  variables:
+    - group: finops-watcher-dev
+  jobs:
+  - job: WhatIf
+    displayName: Infrastructure what-if
+    steps:
+    - template: templates/deploy-infra.yml
+      parameters:
+        mode: whatif
+        environmentName: dev
+        serviceConnection: ${{ parameters.azureServiceConnection }}
+
+  - deployment: Deploy
+    displayName: Deploy dev
+    dependsOn: WhatIf
+    environment: finops-watcher-dev
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - template: templates/deploy-infra.yml
+            parameters:
+              mode: create
+              environmentName: dev
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+          - template: templates/deploy-function.yml
+            parameters:
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+          - template: templates/smoke-test.yml
+            parameters:
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+
+- stage: Deploy_UAT
+  displayName: Deploy to UAT
+  dependsOn: Deploy_Dev
+  condition: succeeded()
+  variables:
+    - group: finops-watcher-uat
+  jobs:
+  - job: WhatIf
+    displayName: Infrastructure what-if
+    steps:
+    - template: templates/deploy-infra.yml
+      parameters:
+        mode: whatif
+        environmentName: uat
+        serviceConnection: ${{ parameters.azureServiceConnection }}
+
+  - deployment: Deploy
+    displayName: Deploy UAT
+    dependsOn: WhatIf
+    environment: finops-watcher-uat
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - template: templates/deploy-infra.yml
+            parameters:
+              mode: create
+              environmentName: uat
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+          - template: templates/deploy-function.yml
+            parameters:
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+          - template: templates/smoke-test.yml
+            parameters:
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+
+- stage: Deploy_Prod
+  displayName: Deploy to prod
+  dependsOn: Deploy_UAT
+  condition: succeeded()
+  variables:
+    - group: finops-watcher-prod
+  jobs:
+  - job: WhatIf
+    displayName: Infrastructure what-if
+    steps:
+    - template: templates/deploy-infra.yml
+      parameters:
+        mode: whatif
+        environmentName: prod
+        serviceConnection: ${{ parameters.azureServiceConnection }}
+
+  - deployment: Deploy
+    displayName: Deploy prod
+    dependsOn: WhatIf
+    environment: finops-watcher-prod
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - template: templates/deploy-infra.yml
+            parameters:
+              mode: create
+              environmentName: prod
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+          - template: templates/deploy-function.yml
+            parameters:
+              serviceConnection: ${{ parameters.azureServiceConnection }}
+          - template: templates/smoke-test.yml
+            parameters:
+              serviceConnection: ${{ parameters.azureServiceConnection }}

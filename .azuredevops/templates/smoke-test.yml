@@ -1,0 +1,39 @@
+# Calls GET /api/scan?dryRun=true on the deployed Function App. The key is read at runtime and never printed.
+# Dry-run skips alerts and report writes, so the smoke test does not notify owners.
+parameters:
+  - name: serviceConnection
+    type: string
+
+steps:
+- task: AzureCLI@2
+  displayName: Smoke test scan endpoint
+  inputs:
+    azureSubscription: ${{ parameters.serviceConnection }}
+    scriptType: bash
+    scriptLocation: inlineScript
+    inlineScript: |
+      set -euo pipefail
+      key=$(az functionapp function keys list \
+        --resource-group "$RESOURCE_GROUP" \
+        --name "$FUNCTION_APP_NAME" \
+        --function-name ManualScanHttp \
+        --query default -o tsv)
+
+      url="https://$FUNCTION_HOST/api/scan?dryRun=true"
+      for attempt in 1 2 3 4 5 6; do
+        status=$(curl -s -o response.json -w '%{http_code}' -H "x-functions-key: $key" "$url" || true)
+        echo "Attempt $attempt: HTTP $status"
+        if [[ "$status" == "200" ]]; then break; fi
+        sleep 20
+      done
+
+      if [[ "$status" != "200" ]]; then
+        echo "Smoke test failed: expected HTTP 200, got $status" >&2
+        exit 1
+      fi
+      grep -q '"runId"' response.json || { echo "Smoke test failed: runId missing from response" >&2; exit 1; }
+      echo "Smoke test passed."
+  env:
+    RESOURCE_GROUP: $(resourceGroupName)
+    FUNCTION_APP_NAME: $(functionAppName)
+    FUNCTION_HOST: $(functionAppHostName)

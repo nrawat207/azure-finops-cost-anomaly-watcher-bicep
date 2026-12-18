@@ -1,0 +1,17 @@
+# Lints and compiles the Bicep templates and every environment parameter file.
+parameters:
+  - name: templateFile
+    type: string
+    default: infra/main.bicep
+
+steps:
+- bash: |
+    set -euo pipefail
+    az bicep version
+    az bicep lint --file "${{ parameters.templateFile }}"
+    az bicep build --file "${{ parameters.templateFile }}" --stdout > /dev/null
+    for params in infra/parameters/*.bicepparam; do
+      echo "Building $params"
+      az bicep build-params --file "$params" --stdout > /dev/null
+    done
+  displayName: Lint and build Bicep

@@ -5,7 +5,7 @@
 - [x] 04 Idle VM detector (Azure Monitor metrics)
 - [x] 05 Cost estimation + alerting + reporting
 - [x] 06 Bicep infrastructure (+ parameters, RBAC)
-- [ ] 07 Azure DevOps pipelines
+- [x] 07 Azure DevOps pipelines
 - [ ] 08 Tests
 - [ ] 09 Docs, ADRs, runbook
 - [ ] 10 Client-ready README

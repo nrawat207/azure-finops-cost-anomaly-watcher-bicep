@@ -1,0 +1,29 @@
+# Deploys the Function package (built in the Build stage) to the Function App created by deploy-infra.yml.
+parameters:
+  - name: serviceConnection
+    type: string
+
+steps:
+- task: DownloadPipelineArtifact@2
+  displayName: Download Function package
+  inputs:
+    buildType: current
+    artifactName: function
+    targetPath: $(Pipeline.Workspace)/function
+
+- task: AzureCLI@2
+  displayName: Deploy Function package
+  inputs:
+    azureSubscription: ${{ parameters.serviceConnection }}
+    scriptType: bash
+    scriptLocation: inlineScript
+    inlineScript: |
+      set -euo pipefail
+      az functionapp deployment source config-zip \
+        --resource-group "$RESOURCE_GROUP" \
+        --name "$FUNCTION_APP_NAME" \
+        --src "$(Pipeline.Workspace)/function/app.zip" \
+        --timeout 600
+  env:
+    RESOURCE_GROUP: $(resourceGroupName)
+    FUNCTION_APP_NAME: $(functionAppName)
