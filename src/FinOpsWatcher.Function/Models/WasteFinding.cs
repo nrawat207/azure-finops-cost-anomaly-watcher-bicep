@@ -18,6 +18,7 @@ public enum FindingConfidence
 
 /// <summary>A single cost-leaking resource found by a detector.</summary>
 /// <param name="EstimatedMonthlyCostUsd">Zero until the cost estimator has priced the finding.</param>
+/// <param name="SizeGb">Disk size in GB, when known. Used by the cost estimator.</param>
 public sealed record WasteFinding(
     string Id,
     string Name,
@@ -32,4 +33,5 @@ public sealed record WasteFinding(
     FindingConfidence Confidence,
     string Reason,
     IReadOnlyDictionary<string, string> Tags,
-    string Recommendation);
+    string Recommendation,
+    int? SizeGb = null);

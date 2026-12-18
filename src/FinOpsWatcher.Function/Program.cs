@@ -2,6 +2,7 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.ResourceManager;
 using FinOpsWatcher.Function.Abstractions;
+using FinOpsWatcher.Function.Detectors;
 using FinOpsWatcher.Function.Options;
 using FinOpsWatcher.Function.Services;
 using Microsoft.Azure.Functions.Worker;
@@ -34,6 +35,11 @@ builder.Services.AddSingleton<IValidateOptions<AlertOptions>, AlertOptionsValida
 builder.Services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsValidator>();
 
 builder.Services.AddSingleton<ISubscriptionResolver, ArmSubscriptionResolver>();
+builder.Services.AddSingleton<IArgClient, ArgClient>();
+builder.Services.AddSingleton<IWasteDetector, OrphanedDiskDetector>();
+builder.Services.AddSingleton<IWasteDetector, OrphanedPublicIpDetector>();
+builder.Services.AddSingleton<IWasteDetector, OrphanedNicDetector>();
+builder.Services.AddSingleton<IWasteDetector, StoppedNotDeallocatedVmDetector>();
 builder.Services.AddSingleton<IScanOrchestrator, ScanOrchestrator>();
 
 builder.Build().Run();

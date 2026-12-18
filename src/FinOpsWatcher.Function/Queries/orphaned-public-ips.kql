@@ -1,0 +1,6 @@
+resources
+| where type =~ 'microsoft.network/publicipaddresses'
+| where isnull(properties.ipConfiguration) and isnull(properties.natGateway)
+| where isempty(tostring(tags['finops-exempt']))
+| extend skuName = tostring(sku.name), allocation = tostring(properties.publicIPAllocationMethod)
+| project id, name, resourceGroup, subscriptionId, location, skuName, allocation, tags

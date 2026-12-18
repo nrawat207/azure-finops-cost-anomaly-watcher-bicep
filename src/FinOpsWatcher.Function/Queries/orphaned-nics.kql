@@ -1,0 +1,5 @@
+resources
+| where type =~ 'microsoft.network/networkinterfaces'
+| where isnull(properties.virtualMachine) and isnull(properties.privateEndpoint)
+| where isempty(tostring(tags['finops-exempt']))
+| project id, name, resourceGroup, subscriptionId, location, tags

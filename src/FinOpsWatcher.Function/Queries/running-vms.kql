@@ -1,0 +1,8 @@
+resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| extend power = tostring(properties.extended.instanceView.powerState.code),
+         vmSize = tostring(properties.hardwareProfile.vmSize),
+         osType = tostring(properties.storageProfile.osDisk.osType)
+| where power =~ 'PowerState/running'
+| where isempty(tostring(tags['finops-exempt']))
+| project id, name, resourceGroup, subscriptionId, location, vmSize, osType, tags
