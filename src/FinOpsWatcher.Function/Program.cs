@@ -1,6 +1,7 @@
 using Azure.Core;
 using Azure.Identity;
 using Azure.ResourceManager;
+using Azure.Monitor.Query;
 using FinOpsWatcher.Function.Abstractions;
 using FinOpsWatcher.Function.Detectors;
 using FinOpsWatcher.Function.Options;
@@ -36,10 +37,13 @@ builder.Services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsVa
 
 builder.Services.AddSingleton<ISubscriptionResolver, ArmSubscriptionResolver>();
 builder.Services.AddSingleton<IArgClient, ArgClient>();
+builder.Services.AddSingleton(sp => new MetricsQueryClient(sp.GetRequiredService<TokenCredential>()));
+builder.Services.AddSingleton<IVmMetricsClient, AzureMonitorVmMetricsClient>();
 builder.Services.AddSingleton<IWasteDetector, OrphanedDiskDetector>();
 builder.Services.AddSingleton<IWasteDetector, OrphanedPublicIpDetector>();
 builder.Services.AddSingleton<IWasteDetector, OrphanedNicDetector>();
 builder.Services.AddSingleton<IWasteDetector, StoppedNotDeallocatedVmDetector>();
+builder.Services.AddSingleton<IWasteDetector, IdleVmDetector>();
 builder.Services.AddSingleton<IScanOrchestrator, ScanOrchestrator>();
 
 builder.Build().Run();

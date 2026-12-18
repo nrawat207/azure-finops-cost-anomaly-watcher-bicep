@@ -30,7 +30,7 @@ public abstract class ArgWasteDetector(IArgClient argClient, string kqlFileName)
     /// <summary>Returns null when the row should not be reported.</summary>
     protected abstract WasteFinding? Map(JsonElement row);
 
-    protected static WasteFinding CreateFinding(
+    internal static WasteFinding CreateFinding(
         JsonElement row,
         WasteCategory category,
         string resourceType,

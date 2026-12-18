@@ -30,4 +30,10 @@ public sealed class IdleVmOptions
 
     /// <summary>Network bytes per second at or below which a VM is considered idle.</summary>
     public double NetworkBytesPerSecThreshold { get; set; } = 1000;
+
+    /// <summary>Maximum number of VMs whose metrics are queried at the same time.</summary>
+    public int MaxConcurrency { get; set; } = 8;
+
+    /// <summary>When true, VMs tagged <c>environment=prod</c> are not evaluated.</summary>
+    public bool SkipProdTagged { get; set; }
 }

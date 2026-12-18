@@ -44,6 +44,11 @@ public sealed class ScanOptionsValidator : IValidateOptions<ScanOptions>
             failures.Add("Scan:IdleVm:NetworkBytesPerSecThreshold must be zero or greater.");
         }
 
+        if (idle.MaxConcurrency is < 1 or > 64)
+        {
+            failures.Add("Scan:IdleVm:MaxConcurrency must be between 1 and 64.");
+        }
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 }
