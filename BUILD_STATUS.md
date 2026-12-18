@@ -8,5 +8,5 @@
 - [x] 07 Azure DevOps pipelines
 - [x] 08 Tests
 - [x] 09 Docs, ADRs, runbook
-- [ ] 10 Client-ready README
+- [x] 10 Client-ready README
 - [ ] 11 Final validation & hardening
