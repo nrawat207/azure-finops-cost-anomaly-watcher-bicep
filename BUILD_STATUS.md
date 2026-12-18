@@ -6,7 +6,7 @@
 - [x] 05 Cost estimation + alerting + reporting
 - [x] 06 Bicep infrastructure (+ parameters, RBAC)
 - [x] 07 Azure DevOps pipelines
-- [ ] 08 Tests
+- [x] 08 Tests
 - [ ] 09 Docs, ADRs, runbook
 - [ ] 10 Client-ready README
 - [ ] 11 Final validation & hardening

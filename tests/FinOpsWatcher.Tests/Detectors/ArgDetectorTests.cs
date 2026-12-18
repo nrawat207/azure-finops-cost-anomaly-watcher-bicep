@@ -63,6 +63,35 @@ public sealed class ArgDetectorTests
         finding.SkuOrSize.Should().Be("Standard_D2s_v5");
     }
 
+    [Fact]
+    public async Task OrphanedPublicIpDetectorReportsUnattachedAddressWithHighConfidence()
+    {
+        var argClient = Substitute.For<IArgClient>();
+        argClient.QueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<JsonElement>>([Row("""{"id":"pip-1","name":"pip-1","skuName":"Standard"}""")]));
+
+        var finding = (await new OrphanedPublicIpDetector(argClient).DetectAsync(Context, CancellationToken.None))
+            .Should().ContainSingle().Subject;
+
+        finding.ResourceType.Should().Be("microsoft.network/publicipaddresses");
+        finding.SkuOrSize.Should().Be("Standard");
+        finding.Confidence.Should().Be(FindingConfidence.High);
+    }
+
+    [Fact]
+    public async Task OrphanedNicDetectorReportsUnattachedInterfaceWithHighConfidence()
+    {
+        var argClient = Substitute.For<IArgClient>();
+        argClient.QueryAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<JsonElement>>([Row("""{"id":"nic-1","name":"nic-1"}""")]));
+
+        var finding = (await new OrphanedNicDetector(argClient).DetectAsync(Context, CancellationToken.None))
+            .Should().ContainSingle().Subject;
+
+        finding.ResourceType.Should().Be("microsoft.network/networkinterfaces");
+        finding.Confidence.Should().Be(FindingConfidence.High);
+    }
+
     [Theory]
     [InlineData(KqlQueries.OrphanedDisks)]
     [InlineData(KqlQueries.OrphanedPublicIps)]

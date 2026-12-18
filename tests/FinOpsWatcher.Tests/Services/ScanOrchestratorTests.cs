@@ -76,6 +76,47 @@ public sealed class ScanOrchestratorTests
         await writer.Received(1).WriteAsync(Arg.Is<ScanResult>(r => r.Findings.Count == 1), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task RunAsyncKeepsFindingsUnpricedWhenCostEstimatorThrows()
+    {
+        var estimator = Substitute.For<ICostEstimator>();
+        estimator.EstimateAsync(Arg.Any<IReadOnlyList<WasteFinding>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyList<WasteFinding>>(new HttpRequestException("pricing down")));
+        var orchestrator = CreateOrchestrator([CreateDetector("disk", Finding("disk-1"))], estimator: estimator);
+
+        var result = await orchestrator.RunAsync(dryRun: true, CancellationToken.None);
+
+        result.Findings.Should().ContainSingle().Which.Id.Should().Be("disk-1");
+        result.Errors.Should().ContainSingle(e => e.Source == "CostEstimator" && e.Message == "pricing down");
+    }
+
+    [Fact]
+    public async Task RunAsyncRunsOnlyDetectorsListedInEnabledDetectors()
+    {
+        var enabled = CreateDetector("disk", Finding("disk-1"));
+        var disabled = CreateDetector("nic", Finding("nic-1"));
+        var orchestrator = CreateOrchestrator(
+            [enabled, disabled],
+            scanOptions: new ScanOptions { EnabledDetectors = ["DISK"] });
+
+        var result = await orchestrator.RunAsync(dryRun: true, CancellationToken.None);
+
+        result.Findings.Select(f => f.Id).Should().BeEquivalentTo(["disk-1"]);
+        await disabled.DidNotReceive().DetectAsync(Arg.Any<ScanContext>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RunAsyncSkipsPricingWhenNoFindingsAreDetected()
+    {
+        var estimator = Substitute.For<ICostEstimator>();
+        var orchestrator = CreateOrchestrator([CreateDetector("disk")], estimator: estimator);
+
+        var result = await orchestrator.RunAsync(dryRun: true, CancellationToken.None);
+
+        result.Findings.Should().BeEmpty();
+        await estimator.DidNotReceive().EstimateAsync(Arg.Any<IReadOnlyList<WasteFinding>>(), Arg.Any<CancellationToken>());
+    }
+
     private static IWasteDetector CreateDetector(string name, params WasteFinding[] findings)
     {
         var detector = Substitute.For<IWasteDetector>();
@@ -104,15 +145,20 @@ public sealed class ScanOrchestratorTests
     private static ScanOrchestrator CreateOrchestrator(
         IEnumerable<IWasteDetector> detectors,
         IEnumerable<IFindingPublisher>? publishers = null,
-        IEnumerable<IReportWriter>? reportWriters = null)
+        IEnumerable<IReportWriter>? reportWriters = null,
+        ICostEstimator? estimator = null,
+        ScanOptions? scanOptions = null)
     {
         var resolver = Substitute.For<ISubscriptionResolver>();
         resolver.ResolveAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<string>>(["00000000-0000-0000-0000-000000000001"]));
 
-        var estimator = Substitute.For<ICostEstimator>();
-        estimator.EstimateAsync(Arg.Any<IReadOnlyList<WasteFinding>>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(call.Arg<IReadOnlyList<WasteFinding>>()));
+        if (estimator is null)
+        {
+            estimator = Substitute.For<ICostEstimator>();
+            estimator.EstimateAsync(Arg.Any<IReadOnlyList<WasteFinding>>(), Arg.Any<CancellationToken>())
+                .Returns(call => Task.FromResult(call.Arg<IReadOnlyList<WasteFinding>>()));
+        }
 
         return new ScanOrchestrator(
             resolver,
@@ -120,7 +166,7 @@ public sealed class ScanOrchestratorTests
             estimator,
             publishers ?? [],
             reportWriters ?? [],
-            Microsoft.Extensions.Options.Options.Create(new ScanOptions()),
+            Microsoft.Extensions.Options.Options.Create(scanOptions ?? new ScanOptions()),
             TimeProvider.System,
             NullLogger<ScanOrchestrator>.Instance);
     }

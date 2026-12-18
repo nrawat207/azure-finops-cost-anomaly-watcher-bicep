@@ -29,7 +29,7 @@ steps:
   inputs:
     command: test
     projects: FinOpsWatcher.slnx
-    arguments: --configuration ${{ parameters.buildConfiguration }} --no-build --report-trx --results-directory $(Agent.TempDirectory)/TestResults
+    arguments: --configuration ${{ parameters.buildConfiguration }} --no-build --report-trx --results-directory $(Agent.TempDirectory)/TestResults --coverage --coverage-output-format cobertura --coverage-output $(Agent.TempDirectory)/Coverage/coverage.cobertura.xml
 
 - task: PublishTestResults@2
   displayName: Publish test results
@@ -38,6 +38,9 @@ steps:
     testResultsFormat: VSTest
     testResultsFiles: $(Agent.TempDirectory)/TestResults/**/*.trx
     failTaskOnFailedTests: true
+
+- script: python3 scripts/check-coverage.py $(Agent.TempDirectory)/Coverage/coverage.cobertura.xml --threshold 80
+  displayName: Enforce 80% line coverage (Services and Detectors)
 
 - task: DotNetCoreCLI@2
   displayName: Publish Function app
